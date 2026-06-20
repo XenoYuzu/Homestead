@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Homestead</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root{
+    --soil:#2B2018;
+    --soil-deep:#201813;
+    --parchment:#E8DCC4;
+    --parchment-dim:#b8ab8d;
+    --crop:#7A9B4F;
+    --crop-bright:#9ABF66;
+    --harvest:#C9783A;
+    --dusk:#4A6670;
+    --gold:#D4A53D;
+    --line: rgba(232,220,196,0.14);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--soil);
+    color:var(--parchment);
+    font-family:'Inter',sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3, .display{ font-family:'Roboto Slab', serif; letter-spacing:0.01em; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  /* ===== GATE SCREEN ===== */
+  #gate{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(122,155,79,0.10), transparent 55%),
+      var(--soil);
+    z-index:50;
+  }
+  #gate::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at 50% 40%, black 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .deed{
+    position:relative;
+    width:min(420px, 88vw);
+    background: linear-gradient(180deg, #352718, #2a1f14);
+    border:1px solid rgba(232,220,196,0.18);
+    border-radius:2px;
+    padding:40px 36px 32px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .deed::before, .deed::after{
+    content:""; position:absolute; width:10px; height:10px;
+    border:1px solid rgba(232,220,196,0.35);
+  }
+  .deed::before{ top:10px; left:10px; border-right:none; border-bottom:none; }
+  .deed::after{ bottom:10px; right:10px; border-left:none; border-top:none; }
+  .deed-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--gold); opacity:0.85; margin-bottom:14px;
+  }
+  .deed h1{ font-size:28px; line-height:1.15; color:var(--parchment); margin-bottom:10px; }
+  .deed p.sub{ color:var(--parchment-dim); font-size:14px; line-height:1.6; margin-bottom:28px; }
+  .deed-divider{ height:1px; background:var(--line); margin:24px 0; }
+
+  .deed-row{ display:flex; justify-content:space-between; font-size:13px; padding:7px 0; color:var(--parchment-dim); }
+  .deed-row span:last-child{ color:var(--parchment); font-family:'JetBrains Mono', monospace; }
+
+  .connect-btn{
+    width:100%; margin-top:26px;
+    background: var(--crop);
+    color: #14210a;
+    border:none; border-radius:3px;
+    padding:15px 18px;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:15px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .connect-btn:hover{ background:var(--crop-bright); }
+  .connect-btn:active{ transform: scale(0.99); }
+  .connect-btn:disabled{ opacity:0.55; cursor:default; }
+  .connect-btn svg{ width:18px; height:18px; }
+
+  .gate-foot{
+    margin-top:18px; font-size:12px; color:var(--parchment-dim); text-align:center; line-height:1.6;
+  }
+  .gate-foot a{ color:var(--gold); text-decoration:none; border-bottom:1px solid rgba(212,165,61,0.4); }
+
+  .gate-error{
+    margin-top:16px; font-size:13px; color:var(--harvest);
+    background:rgba(201,120,58,0.1); border:1px solid rgba(201,120,58,0.3);
+    border-radius:3px; padding:10px 12px; display:none;
+  }
+
+  /* ===== GAME SHELL ===== */
+  #game{ display:none; height:100%; flex-direction:column; }
+  #game.active{ display:flex; }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 20px;
+    border-bottom:1px solid var(--line);
+    background: var(--soil-deep);
+    flex-shrink:0;
+  }
+  .ledger-id{ display:flex; align-items:center; gap:10px; font-size:13px; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--crop-bright); box-shadow:0 0 8px var(--crop-bright); }
+  .addr{ color:var(--parchment-dim); }
+
+  .stats{ display:flex; gap:22px; }
+  .stat{ text-align:right; }
+  .stat .label{ font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--parchment-dim); }
+  .stat .val{ font-family:'JetBrains Mono', monospace; font-size:14px; color:var(--gold); }
+
+  .main{ flex:1; display:flex; min-height:0; }
+
+  .stage{
+    flex:1; position:relative; overflow:auto;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(122,155,79,0.06), transparent 60%),
+      var(--soil);
+    padding:50px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .iso-wrap{ transform: rotateX(52deg) rotateZ(45deg); transform-style:preserve-3d; }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(6, 64px);
+    grid-template-rows: repeat(6, 64px);
+    gap:3px;
+  }
+  .plot{
+    width:64px; height:64px;
+    background: #3a2c1d;
+    border:1px solid rgba(0,0,0,0.3);
+    position:relative;
+    cursor:pointer;
+    transition: background .25s ease;
+    box-shadow: inset 0 0 0 1px rgba(232,220,196,0.05);
+  }
+  .plot:hover{ filter:brightness(1.18); }
+  .plot.tilled{ background:#4a3826; }
+  .plot.planted{ background: linear-gradient(180deg, #4a3826, #3f3220); }
+  .plot.planted::after{
+    content:""; position:absolute; left:50%; top:50%;
+    width:26px; height:26px; transform:translate(-50%,-50%) rotateZ(-45deg) rotateX(-52deg);
+    background:var(--crop);
+    border-radius:40% 50% 45% 50%;
+  }
+  .plot.ready::after{ background:var(--gold); box-shadow:0 0 14px rgba(212,165,61,0.7); }
+  .plot.ready{ animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow{ 0%,100%{ filter:brightness(1);} 50%{ filter:brightness(1.3);} }
+
+  .plot-state-icon{
+    position:absolute; bottom:3px; right:3px;
+    font-size:9px; transform: rotateZ(-45deg) rotateX(-52deg);
+    color:var(--parchment-dim);
+  }
+
+  .sidebar{
+    width:280px; flex-shrink:0;
+    border-left:1px solid var(--line);
+    background: var(--soil-deep);
+    padding:18px;
+    overflow-y:auto;
+  }
+  .sidebar h2{ font-size:13px; text-transform:uppercase; letter-spacing:0.1em; color:var(--parchment-dim); margin-bottom:14px; }
+
+  .action-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .action-row button{
+    background:transparent; border:1px solid rgba(232,220,196,0.25);
+    color:var(--parchment); border-radius:3px; padding:6px 12px;
+    font-size:12px; cursor:pointer; font-family:'Inter',sans-serif;
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .action-row button:hover{ border-color:var(--crop-bright); color:var(--crop-bright); }
+  .action-row button:disabled{ opacity:0.3; cursor:default; }
+
+  .zones{ margin-top:24px; }
+  .zone{
+    padding:12px; border:1px solid var(--line); border-radius:3px; margin-bottom:8px;
+    cursor:pointer; transition: border-color .15s ease;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .zone:hover{ border-color:var(--dusk); }
+  .zone.active{ border-color:var(--crop-bright); background:rgba(122,155,79,0.06); }
+  .zone .zname{ font-size:13px; }
+  .zone .zrisk{ font-size:10px; color:var(--parchment-dim); text-transform:uppercase; letter-spacing:0.06em; }
+
+  .log{
+    margin-top:24px; font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--parchment-dim); line-height:1.8; max-height:160px; overflow-y:auto;
+  }
+  .log div span{ color:var(--gold); }
+
+  .hint{
+    position:absolute; top:14px; left:14px; font-size:11px; color:var(--parchment-dim);
+    background:rgba(0,0,0,0.3); padding:6px 10px; border-radius:3px; border:1px solid var(--line);
+  }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:rgba(232,220,196,0.15); border-radius:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+</style>
+</head>
+<body>
+
+<!-- GATE -->
+<div id="gate">
+  <div class="deed">
+    <div class="deed-eyebrow">Land Deed · Unsigned</div>
+    <h1>Sign in to claim<br/>your homestead</h1>
+    <p class="sub">Connect a Solana wallet to break ground. Your plot, inventory, and progress are tied to your wallet address — no separate account needed.</p>
+
+    <div class="deed-divider"></div>
+    <div class="deed-row"><span>Network</span><span>Solana</span></div>
+    <div class="deed-row"><span>Required wallet</span><span>Phantom</span></div>
+    <div class="deed-row"><span>Entry cost</span><span>Free</span></div>
+
+    <button class="connect-btn" id="connectBtn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6v6c0 5.5 3.8 9.7 8 10 4.2-.3 8-4.5 8-10V6l-8-4z" stroke="currentColor" stroke-width="1.6"/></svg>
+      Connect Phantom
+    </button>
+
+    <div class="gate-error" id="gateError"></div>
+    <p class="gate-foot">Don't have Phantom? <a href="https://phantom.app" target="_blank" rel="noopener">Get it at phantom.app</a> — this site never asks for your seed phrase.</p>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div class="topbar">
+    <div class="ledger-id">
+      <div class="dot"></div>
+      <span class="addr mono" id="walletAddr">—</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label">Gold</div><div class="val mono" id="statGold">0</div></div>
+      <div class="stat"><div class="label">Crops Harvested</div><div class="val mono" id="statHarvest">0</div></div>
+      <div class="stat"><div class="label">Zone</div><div class="val mono" id="statZone">Homestead</div></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stage">
+      <div class="hint">Click a plot to till → plant → harvest</div>
+      <div class="iso-wrap">
+        <div class="grid" id="grid"></div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <h2>Actions</h2>
+      <div class="action-row">
+        <span>Till selected plot</span>
+        <button id="actTill">Till</button>
+      </div>
+      <div class="action-row">
+        <span>Plant seed (5g)</span>
+        <button id="actPlant">Plant</button>
+      </div>
+      <div class="action-row">
+        <span>Harvest crop</span>
+        <button id="actHarvest">Harvest</button>
+      </div>
+
+      <div class="zones">
+        <h2 style="margin-top:4px;">Explore</h2>
+        <div class="zone active" data-zone="Homestead">
+          <span class="zname">Homestead</span>
+          <span class="zrisk">Safe</span>
+        </div>
+        <div class="zone" data-zone="Hollow Creek">
+          <span class="zname">Hollow Creek</span>
+          <span class="zrisk">Low risk</span>
+        </div>
+        <div class="zone" data-zone="Greywood">
+          <span class="zname">Greywood</span>
+          <span class="zrisk">Combat</span>
+        </div>
+      </div>
+
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const gate = document.getElementById('gate');
+  const game = document.getElementById('game');
+  const connectBtn = document.getElementById('connectBtn');
+  const gateError = document.getElementById('gateError');
+  const walletAddr = document.getElementById('walletAddr');
+  const grid = document.getElementById('grid');
+  const logEl = document.getElementById('log');
+  const statGold = document.getElementById('statGold');
+  const statHarvest = document.getElementById('statHarvest');
+  const statZone = document.getElementById('statZone');
+
+  let wallet = null;
+  let selected = null;
+  let state = {
+    gold: 25,
+    harvested: 0,
+    zone: 'Homestead',
+    plots: Array.from({length:36}, () => ({ tilled:false, planted:false, plantedAt:0 }))
+  };
+
+  const GROW_MS = 8000; // 8s to grow for demo purposes
+
+  function short(addr){ return addr.slice(0,4) + '…' + addr.slice(-4); }
+
+  function log(msg){
+    const div = document.createElement('div');
+    const t = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    div.innerHTML = `<span>${t}</span>  ${msg}`;
+    logEl.prepend(div);
+  }
+
+  async function saveState(){
+    if(!wallet || !window.storage) return;
+    try{
+      await window.storage.set('homestead:' + wallet, JSON.stringify(state));
+    }catch(e){ /* storage best-effort */ }
+  }
+
+  async function loadState(){
+    if(!wallet || !window.storage) return;
+    try{
+      const res = await window.storage.get('homestead:' + wallet);
+      if(res && res.value){
+        const parsed = JSON.parse(res.value);
+        state = Object.assign(state, parsed);
+      }
+    }catch(e){ /* no saved state yet, fine */ }
+  }
+
+  function renderGrid(){
+    grid.innerHTML = '';
+    state.plots.forEach((p, i) => {
+      const d = document.createElement('div');
+      d.className = 'plot';
+      if(p.tilled) d.classList.add('tilled');
+      if(p.planted) d.classList.add('planted');
+      if(p.planted && Date.now() - p.plantedAt >= GROW_MS) d.classList.add('ready');
+      d.dataset.idx = i;
+      if(selected === i) d.style.outline = '2px solid #D4A53D';
+      d.addEventListener('click', () => { selected = i; renderGrid(); });
+      grid.appendChild(d);
+    });
+  }
+
+  function renderStats(){
+    statGold.textContent = state.gold;
+    statHarvest.textContent = state.harvested;
+    statZone.textContent = state.zone;
+  }
+
+  document.getElementById('actTill').addEventListener('click', () => {
+    if(selected === null) return log('Select a plot first.');
+    const p = state.plots[selected];
+    if(p.tilled) return log('Plot already tilled.');
+    p.tilled = true;
+    log(`Tilled plot #${selected+1}.`);
+    renderGrid(); saveState();
+  });
+
+  document.getElementById('actPlant').addEventListener('click', () => {
+    if(selected === null) return log('Select a plot first.');
+    const p = state.plots[selected];
+    if(!p.tilled) return log('Till the plot before planting.');
+    if(p.planted) return log('Already planted.');
+    if(state.gold < 5) return log('Not enough gold for seed (5g).');
+    state.gold -= 5;
+    p.planted = true;
+    p.plantedAt = Date.now();
+    log(`Planted seed on plot #${selected+1}. <span>−5g</span>`);
+    renderGrid(); renderStats(); saveState();
+  });
+
+  document.getElementById('actHarvest').addEventListener('click', () => {
+    if(selected === null) return log('Select a plot first.');
+    const p = state.plots[selected];
+    if(!p.planted) return log('Nothing planted here.');
+    if(Date.now() - p.plantedAt < GROW_MS) return log('Not ready yet — still growing.');
+    p.planted = false;
+    p.tilled = false;
+    state.gold += 12;
+    state.harvested += 1;
+    log(`Harvested plot #${selected+1}. <span>+12g</span>`);
+    renderGrid(); renderStats(); saveState();
+  });
+
+  document.querySelectorAll('.zone').forEach(z => {
+    z.addEventListener('click', () => {
+      document.querySelectorAll('.zone').forEach(x => x.classList.remove('active'));
+      z.classList.add('active');
+      state.zone = z.dataset.zone;
+      log(`Traveled to ${state.zone}.`);
+      renderStats(); saveState();
+    });
+  });
+
+  // periodic re-render so "ready" glow appears without interaction
+  setInterval(renderGrid, 1500);
+
+  async function startGame(){
+    gate.style.display = 'none';
+    game.classList.add('active');
+    walletAddr.textContent = short(wallet);
+    await loadState();
+    renderGrid();
+    renderStats();
+    log(`Connected as ${short(wallet)}. Welcome to the homestead.`);
+  }
+
+  connectBtn.addEventListener('click', async () => {
+    gateError.style.display = 'none';
+    const provider = window.solana;
+
+    if(!provider || !provider.isPhantom){
+      gateError.textContent = 'Phantom wallet not detected. Install it from phantom.app, then refresh this page.';
+      gateError.style.display = 'block';
+      return;
+    }
+
+    connectBtn.disabled = true;
+    connectBtn.textContent = 'Connecting…';
+
+    try{
+      const resp = await provider.connect();
+      wallet = resp.publicKey.toString();
+      await startGame();
+    }catch(err){
+      gateError.textContent = 'Connection was rejected or failed. Please try again.';
+      gateError.style.display = 'block';
+      connectBtn.disabled = false;
+      connectBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6v6c0 5.5 3.8 9.7 8 10 4.2-.3 8-4.5 8-10V6l-8-4z" stroke="currentColor" stroke-width="1.6"/></svg> Connect Phantom`;
+    }
+  });
+
+  // Auto-reconnect if already trusted
+  window.addEventListener('load', async () => {
+    const provider = window.solana;
+    if(provider && provider.isPhantom){
+      try{
+        const resp = await provider.connect({ onlyIfTrusted: true });
+        wallet = resp.publicKey.toString();
+        await startGame();
+      }catch(e){ /* not previously trusted, show gate normally */ }
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
